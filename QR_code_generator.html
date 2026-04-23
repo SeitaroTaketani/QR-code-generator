@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UNCTAD - TED QR Code Generator</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background-color: #f8f9fa;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .logo-container {
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .logo-container img {
+            max-height: 80px;
+            width: auto;
+        }
+
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 650px;
+        }
+
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+            margin-top: 0;
+            margin-bottom: 5px;
+        }
+
+        .instructions {
+            color: #7f8c8d;
+            font-size: 0.9rem;
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #34495e;
+            font-size: 0.9rem;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #3498db;
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 1rem;
+            outline: none;
+        }
+
+        .controls-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            background: #f0f7ff;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .control-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .slider-group {
+            grid-column: span 2;
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 10px;
+            margin-top: 10px;
+            border-top: 1px solid #d6eaf8;
+            padding-top: 15px;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            cursor: pointer;
+        }
+
+        .preview-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            border: 2px dashed #ddd;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            min-height: 250px;
+            background: #fff;
+        }
+
+        #qrcode-canvas {
+            max-width: 100%;
+            height: auto;
+        }
+
+        button#download-btn {
+            background-color: #27ae60;
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 18px;
+            width: 100%;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+
+        button#download-btn:hover {
+            background-color: #219150;
+        }
+
+        button#download-btn:disabled {
+            background-color: #bdc3c7;
+            cursor: not-allowed;
+        }
+
+        .footer-note {
+            text-align: center;
+            color: #646464;
+            font-weight: normal;
+            margin-top: 20px;
+            font-size: 0.85rem;
+        }
+
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+
+<body>
+
+
+
+    <div class="container">
+        <h1>QR Code Generator</h1>
+        <h2 style="text-align:center; color:#2980b9; font-weight:bold; margin-top:0;">DITC TED</h2>
+        <p class="instructions">Paste URL & Customize Design</p>
+
+        <div class="input-group">
+            <label for="url-input">Target URL</label>
+            <input type="text" id="url-input" placeholder="https://unctad.org/..." value="https://unctad.org">
+        </div>
+
+        <div class="controls-grid">
+            <div class="control-item">
+                <label>QR Color</label>
+                <input type="color" id="fg-color" value="#2c3e50">
+            </div>
+            <div class="control-item">
+                <label>Background</label>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <input type="color" id="bg-color" value="#ffffff">
+                    <label class="checkbox-label"><input type="checkbox" id="transparent-bg"> Transparent</label>
+                </div>
+            </div>
+
+            <div class="control-item" style="grid-column: span 2;">
+                <label class="checkbox-label"><input type="checkbox" id="show-logo" checked> Include UNCTAD Logo</label>
+            </div>
+
+            <div class="control-item" style="grid-column: span 2;">
+                <label>Logo Position</label>
+                <select id="logo-position"
+                    style="width: 100%; padding: 8px; border-radius: 5px; border: 1px solid #ccc;">
+                    <option value="above">Above QR Code</option>
+                    <option value="below">Below QR Code</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="preview-area">
+            <div id="qrcode-wrapper"></div>
+            <canvas id="final-canvas" style="display:none;"></canvas>
+        </div>
+
+        <button id="download-btn">Download QR Code (PNG)</button>
+        <p class="footer-note">If you find any errors, please contact seitaro.taketani@unctad.org</p>
+    </div>
+
+    <script>
+        // Configuration
+        const QR_SIZE = 1000; // High resolution for download
+        const DISPLAY_SIZE = 250; // Visual preview size
+        const logoImg = new Image();
+        // ユーザーが後で差し替えるためのプレースホルダー
+        
+        const urlInput = document.getElementById('url-input');
+        const fgColor = document.getElementById('fg-color');
+        const bgColor = document.getElementById('bg-color');
+        const transparentBg = document.getElementById('transparent-bg');
+        const showLogo = document.getElementById('show-logo');
+        const logoPosition = document.getElementById('logo-position');
+        const wrapper = document.getElementById('qrcode-wrapper');
+        const downloadBtn = document.getElementById('download-btn');
+
+        // Hidden div for qrcode.js to render into
+        const tempDiv = document.createElement('div');
+
+        function generateQR() {
+            tempDiv.innerHTML = "";
+            const qr = new QRCode(tempDiv, {
+                text: urlInput.value || " ",
+                width: QR_SIZE,
+                height: QR_SIZE,
+                colorDark: fgColor.value,
+                colorLight: transparentBg.checked ? "rgba(0,0,0,0)" : bgColor.value,
+                correctLevel: QRCode.CorrectLevel.H // High correction for logos
+            });
+
+            // Wait for qrcode.js to finish rendering to its internal canvas
+            setTimeout(() => {
+                const qrCanvas = tempDiv.querySelector('canvas');
+                if (qrCanvas) {
+                    drawFinalPreview(qrCanvas);
+                }
+            }, 50);
+        }
+
+        function drawFinalPreview(qrCanvas) {
+            const finalCanvas = document.getElementById('final-canvas');
+            const ctx = finalCanvas.getContext('2d');
+
+            const position = logoPosition.value;
+            let finalWidth = QR_SIZE;
+            let finalHeight = QR_SIZE;
+            let qrY = 0;
+            let logoY = 0;
+            let logoHeight = 0;
+
+            // Calculate dimensions based on position
+            if (showLogo.checked) {
+                // Calculate logo height to match QR width while maintaining aspect ratio
+                // Default to a reasonable height if dimensions are missing (though onload handles this)
+                const aspectRatio = logoImg.naturalHeight && logoImg.naturalWidth ?
+                    (logoImg.naturalHeight / logoImg.naturalWidth) : 0.25;
+                logoHeight = QR_SIZE * aspectRatio;
+
+                finalHeight = QR_SIZE + logoHeight;
+
+                if (position === 'above') {
+                    logoY = 0;
+                    qrY = logoHeight;
+                } else { // below
+                    qrY = 0;
+                    logoY = QR_SIZE;
+                }
+            }
+
+            finalCanvas.width = finalWidth;
+            finalCanvas.height = finalHeight;
+
+            // 1. Clean background
+            ctx.clearRect(0, 0, finalWidth, finalHeight);
+            if (!transparentBg.checked) {
+                ctx.fillStyle = bgColor.value;
+                ctx.fillRect(0, 0, finalWidth, finalHeight);
+            }
+
+            // 2. Draw QR
+            ctx.drawImage(qrCanvas, 0, qrY);
+
+            // 3. Draw Logo
+            if (showLogo.checked) {
+                ctx.drawImage(logoImg, 0, logoY, QR_SIZE, logoHeight);
+            }
+
+            // Update visual preview
+            wrapper.innerHTML = "";
+            const previewImg = new Image();
+            previewImg.src = finalCanvas.toDataURL();
+
+            // Maintain aspect ratio for display
+            const displayAspectRatio = finalHeight / finalWidth;
+            previewImg.style.width = DISPLAY_SIZE + "px";
+            previewImg.style.height = (DISPLAY_SIZE * displayAspectRatio) + "px";
+
+            wrapper.appendChild(previewImg);
+        }
+
+        // Event Listeners
+        [urlInput, fgColor, bgColor, transparentBg, showLogo, logoPosition].forEach(el => {
+            el.addEventListener('input', generateQR);
+        });
+
+        downloadBtn.addEventListener('click', () => {
+            const finalCanvas = document.getElementById('final-canvas');
+            const link = document.createElement('a');
+            link.download = 'UNCTAD_QR_Code.png';
+            link.href = finalCanvas.toDataURL('image/png');
+            link.click();
+        });
+
+        // Initial render
+        logoImg.onload = generateQR;
+        // Fallback if image doesn't load or no src yet
+        setTimeout(generateQR, 500);
+
+    </script>
+
+</body>
+
+</html>
